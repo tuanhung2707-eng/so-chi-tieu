@@ -249,3 +249,14 @@ html[data-theme="dark"] .wm-urp, html[data-theme="dark"] .wm-rpinfo { background
 
 /* Tối ưu: thẻ linh kiện / mật khẩu nằm ngoài màn hình thì trình duyệt chưa cần vẽ (danh sách dài vẫn mượt) */
 .wm-grid > .wm-card, .wm-pwlist > .wm-card { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+
+/* Sửa: chế độ tối – số ngày không có nhãn bị chìm (quy tắc cũ [class*="m-"] khớp nhầm cả class "wm-d") */
+html[data-theme="dark"] #kMonths .wm-d:not([data-mk]) > .wm-n { color:#d4e6f7; }
+html[data-theme="dark"] #kMonths .wm-d.sun:not([data-mk]) > .wm-n { color:#f2a3b4; }
+
+/* Sửa: màn hẹp (ô ~40px) – icon nằm dưới số ngày thay vì ở góc nên không đè lên số */
+@media (max-width: 520px) {
+  #kMonths .wm-d[data-mk] > .wm-ic:not(.her) { position:relative; top:auto; right:auto; width:10px; height:10px; margin-top:2px; }
+  #kMonths .wm-d[data-mk] > .wm-ic.her { width:10px; height:9px; margin-top:2px; }
+  #kMonths .wm-d > .wm-rp { left:3px; bottom:1px; font-size:9px; }
+}
