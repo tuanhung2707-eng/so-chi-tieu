@@ -8,7 +8,7 @@ const TBL = 'wk_parts';                           // bảng Linh kiện (tạo b
 const MAX_FILE = 50 * 1024 * 1024;                 // 50 MB / file (khớp giới hạn của kho chứa)
 const GROUPS = ['Diode', 'BJT', 'MOSFET', 'Tụ điện', 'Điện trở', 'IC nguồn', 'IC sạc', 'IC điều khiển', 'Bảo vệ', 'Khác'];
 const MARKS = [['red', 'Quan trọng'], ['blue', 'Công việc'], ['amber', 'Hẹn / nhắc'], ['purple', 'Khác'], ['her', 'Her']];
-const WORK_VERSION = 'v15 · 21/11/2026';             // hiện ở cuối mục Công việc để biết bản mới đã được tải chưa
+const WORK_VERSION = 'v16 · 06/12/2026';             // hiện ở cuối mục Công việc để biết bản mới đã được tải chưa
 const PW_FOLD = 24;                                 // máy có nhiều mật khẩu thì chỉ hiện bấy nhiêu cái, còn lại bấm "Xem thêm"
 
 let C = null;                                       // { sb, getUser, toast, esc, setStatus }
@@ -901,7 +901,7 @@ function cellsIn(container, sel) {
 const FX_BUILD = { her: () => buildHerFxHtml(), blue: () => buildWorkFireFxHtml(), red: () => buildRedStarFxHtml(), amber: () => buildAmberButterflyFxHtml(), purple: () => buildPurpleNebulaFxHtml() };
 const FX_NODES = '.her-fx,.work-fx,.red-fx,.amber-fx,.oth-fx,.wm-glow';
 // Lịch chỉ hiện nền pastel + icon nhỏ, không chạy hiệu ứng (đổi thành true nếu muốn bật lại)
-const CAL_FX = false;
+const CAL_FX = true;
 function fxOn(cell) {
   if (!CAL_FX) return;
   if (!cell) return;
@@ -1798,16 +1798,32 @@ function renderCal() {
     const gen = (K.introGen = (K.introGen || 0) + 1);
     let qi = 0;
     if (todayCell) fxOn(todayCell);
+    const endIntro = () => {
+      if (gen !== K.introGen) return;
+      K.introGen++;                                          // dừng mọi bước dựng / theo dõi còn lại
+      clearTimeout(K.introT);
+      marked.forEach((c, i) => { if (!c.matches(':hover')) setTimeout(() => fxOff(c), Math.floor(i / 2) * 16); });
+    };
     const step = () => {
       if (gen !== K.introGen) return;                      // đã chuyển sang tháng khác
       for (let n = 0; n < 2 && qi < marked.length; n++) fxOn(marked[qi++]);
       if (qi < marked.length) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-    K.introT = setTimeout(() => {
+    // Tự điều chỉnh theo sức máy: máy khỏe xem trọn ~2 giây trình diễn như cũ; nếu máy bị khựng thật sự
+    // (nhiều khung hình liên tiếp > 34ms, tức dưới ~30 khung hình/giây) thì kết thúc phần trình diễn sớm để lịch không bị lag.
+    let lastT = 0, slow = 0;
+    const watch = (t) => {
       if (gen !== K.introGen) return;
-      marked.forEach((c, i) => { if (!c.matches(':hover')) setTimeout(() => fxOff(c), Math.floor(i / 2) * 16); });
-    }, 2200);
+      if (lastT && document.visibilityState === 'visible') {
+        slow = (t - lastT > 34) ? slow + 1 : Math.max(0, slow - 1);
+        if (slow >= 4) { endIntro(); return; }
+      }
+      lastT = t;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    K.introT = setTimeout(endIntro, 2200);
   }
 
   const prefix = ym + '-';
