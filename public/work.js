@@ -8,7 +8,7 @@ const TBL = 'wk_parts';                           // bảng Linh kiện (tạo b
 const MAX_FILE = 50 * 1024 * 1024;                 // 50 MB / file (khớp giới hạn của kho chứa)
 const GROUPS = ['Diode', 'BJT', 'MOSFET', 'Tụ điện', 'Điện trở', 'IC nguồn', 'IC sạc', 'IC điều khiển', 'Bảo vệ', 'Khác'];
 const MARKS = [['red', 'Quan trọng'], ['blue', 'Công việc'], ['amber', 'Hẹn / nhắc'], ['purple', 'Khác'], ['her', 'Her']];
-const WORK_VERSION = 'v16 · 06/12/2026';             // hiện ở cuối mục Công việc để biết bản mới đã được tải chưa
+const WORK_VERSION = 'v17 · 06/12/2026';             // hiện ở cuối mục Công việc để biết bản mới đã được tải chưa
 const PW_FOLD = 24;                                 // máy có nhiều mật khẩu thì chỉ hiện bấy nhiêu cái, còn lại bấm "Xem thêm"
 
 let C = null;                                       // { sb, getUser, toast, esc, setStatus }
@@ -1810,14 +1810,21 @@ function renderCal() {
       if (qi < marked.length) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-    // Tự điều chỉnh theo sức máy: máy khỏe xem trọn ~2 giây trình diễn như cũ; nếu máy bị khựng thật sự
-    // (nhiều khung hình liên tiếp > 34ms, tức dưới ~30 khung hình/giây) thì kết thúc phần trình diễn sớm để lịch không bị lag.
-    let lastT = 0, slow = 0;
+    // Tự điều chỉnh theo sức máy: máy khỏe xem trọn ~2 giây trình diễn như cũ. Chỉ khi máy chậm THẬT SỰ
+    // mới kết thúc sớm: bỏ qua lúc khởi động (dựng xong mọi ô + 0,4 giây, khung hình đầu luôn chậm hơn),
+    // rồi đo trung bình 0,6 giây; trung bình > 40ms/khung hình (dưới ~25 khung hình/giây) thì dừng.
+    let lastT = 0, warmUntil = 0, winStart = 0, frames = 0;
     const watch = (t) => {
       if (gen !== K.introGen) return;
-      if (lastT && document.visibilityState === 'visible') {
-        slow = (t - lastT > 34) ? slow + 1 : Math.max(0, slow - 1);
-        if (slow >= 4) { endIntro(); return; }
+      if (qi < marked.length || document.visibilityState !== 'visible') { warmUntil = 0; lastT = t; requestAnimationFrame(watch); return; }
+      if (!warmUntil) warmUntil = t + 400;
+      if (t >= warmUntil) {
+        if (!winStart) { winStart = t; frames = 0; }
+        frames++;
+        if (t - winStart >= 600) {
+          if ((t - winStart) / frames > 40) { endIntro(); return; }
+          winStart = t; frames = 0;
+        }
       }
       lastT = t;
       requestAnimationFrame(watch);
